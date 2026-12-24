@@ -1,0 +1,120 @@
+---
+title: "SkyVote Survey Results"
+subtitle: "Which feature should The Night Ahead build next?"
+author: "Jacob Levin"
+date: "`r format(Sys.Date(), '%d %B %Y')`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    number_sections: true
+    code_folding: hide
+knit: (function(input, ...) rmarkdown::render(input, output_dir = "output"))
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+
+# Data import and cleaning
+library(qualtRics)   # read_survey() skips the Qualtrics metadata rows
+library(janitor)     # clean_names(), tabyl()
+library(here)        # project-relative file paths
+
+# Manipulation and plots (dplyr, tidyr, readr, stringr, forcats, ggplot2)
+library(tidyverse)
+
+# Reporting
+library(scales)      # percent and number labels
+library(knitr)       # kable() tables
+library(kableExtra)  # table styling
+```
+
+```{r load-data}
+# Built by R/clean_survey.R; the raw export is never read here.
+data_clean <- readRDS(here("data/clean/survey_clean.rds"))
+```
+
+# Summary
+
+<!-- TODO: the answer in 3-4 sentences: the winning feature, how many people responded, one key finding. -->
+
+# Background
+
+<!-- TODO: what SkyVote and The Night Ahead are, and why this survey was run. -->
+
+# Method
+
+## Survey design
+
+<!-- TODO: built in Qualtrics; the questions; the AI vs plain "sky guide" wording split. -->
+
+## Distribution
+
+<!-- TODO: channels (LinkedIn, Instagram, Discord), dates open. -->
+
+## Data cleaning
+
+<!-- TODO: summarise the steps in R/ and what was removed to protect respondents. -->
+
+```{r data-cleaning}
+# Keep only respondents who answered every question (the guide rank is already
+# merged across the AI/plain versions, so no NA there is structural)
+data_clean <- data_clean |>
+  drop_na()
+
+data_clean |>
+  select(-other_idea) |>
+  slice_head(n = 10) |>
+  kable(caption = "First 10 rows of the cleaned survey data") |>
+  kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |>
+  scroll_box(width = "100%")
+
+```
+
+# Results
+
+## Who responded
+
+```{r respondents}
+
+```
+
+## Feature ranking
+
+```{r ranking}
+
+```
+
+## AI vs plain wording
+
+```{r ab-wording}
+
+```
+
+## How often people would use their top pick
+
+```{r frequency}
+
+```
+
+## Other ideas from respondents
+
+<!-- TODO: themes from the free-text question, no direct quotes that could identify anyone. -->
+
+# Limitations
+
+<!-- TODO: sample size, self-selected audience, small channel groups. -->
+
+# Conclusion
+
+<!-- TODO: what gets built next and why. -->
+
+# How AI was used
+
+<!-- TODO -->
+
+# Session info
+
+```{r session-info}
+sessionInfo()
+```
