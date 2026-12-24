@@ -1,0 +1,13 @@
+# Raw survey export: may hold free-text answers that identify people. Never commit.
+data/raw/
+
+# R and RStudio
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*_cache/
+*_files/
+
+# macOS
+.DS_Store
