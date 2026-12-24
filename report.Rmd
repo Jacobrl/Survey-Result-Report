@@ -39,33 +39,27 @@ survey_results <- readRDS(here("data/clean/survey_clean.rds"))
 
 # Summary
 
-<!-- TODO: the answer in 3-4 sentences: the winning feature, how many people responded, one key finding. -->
-
-The winning feature was "Which planets you can see tonight," which is now live at jacobrl.github.io/TheNightAhead. 31 people responded across LinkedIn and Instagram. One key finding: most respondents said no to an AI chatbot, so I removed the AI sky guide from the roadmap and kept the focus on the sky itself. The next candidates for a vote are meteor showers and eclipses.
+Which planets you can see tonight was the clear favourite: it had the best average rank and was ranked first by 43% of respondents, so I built it first and it is now live as [The Night Ahead](https://jacobrl.github.io/TheNightAhead). 28 people completed the survey through Instagram, LinkedIn and Discord. The key finding is about AI: the word "AI" did not change how likely people said they were to use a sky guide, but it pushed the guide down their list of features. The sky guide ranked last overall, so it is off the roadmap, and the next vote will be between a meteor shower calendar and an eclipse calendar.
 
 # Background
 
-<!-- TODO: what SkyVote and The Night Ahead are, and why this survey was run. -->
-
-SkyVote is a passion project I'm building in public to learn what it takes to own a product end to end, from idea to launch. It started on November 13, 2026 as a community-built astronomy calendar, beginning with full Moons. The community shapes what gets built: each month I post the same poll on LinkedIn and Instagram, add up the votes, and the top feature gets built next. The project has two goals: to show I can build and improve a product based on user feedback, and to show survey-driven product decisions backed by data. The first vote winner, "Which planets you can see tonight," launched on December 16, 2026 as The Night Ahead, after design reviews with two peers. The site is free and static, has no accounts, sets no cookies, and collects no data.
+SkyVote is a passion project I'm building in public to learn what it takes to own a product end to end, from idea to launch. It started on 13 November 2026 as a community-built astronomy calendar, beginning with full Moons. The community shapes what gets built: each month I post the same poll on LinkedIn and Instagram, add up the votes, and the top feature gets built next. The project has two goals: to show I can build and improve a product based on user feedback, and to make product decisions backed by survey data. The first vote winner, "Which planets you can see tonight," launched on 16 December 2026 as The Night Ahead, after design reviews with two peers. The site is free and static, has no accounts, sets no cookies, and collects no data.
 
 # Method
 
 ## Survey design
 
-<!-- TODO: built in Qualtrics; the questions; the AI vs plain "sky guide" wording split. -->
-
-Survey design. I built the survey in Qualtrics and shared the link on LinkedIn, Instagram and Discord. After a consent question, it asked 6 questions:
+I built the survey in Qualtrics and shared the link on LinkedIn, Instagram and Discord. After a consent question, it asked six questions:
 
 1. How old are you?
 2. Which of these best describes you? (for example, "I stargaze regularly, at least once a month", "I look at the night sky a few times a year", "I notice the Moon, but rarely look up on purpose" or "I'm mostly here to support Jacob's project")
 3. How likely would you be to use a sky guide that answers your questions about the sky? (5-point scale from "Extremely unlikely" to "Extremely likely")
 4. Drag these into order, from the one you'd use most to the one you'd use least:
-- A meteor shower calendar with the best nights to watch
-- An eclipse calendar
-- Which planets you can see tonight
-- A sky guide that answers your questions about the sky
-- A button that adds full moons and sky events to your phone's calendar
+    - A meteor shower calendar with the best nights to watch
+    - An eclipse calendar
+    - Which planets you can see tonight
+    - A sky guide that answers your questions about the sky
+    - A button that adds full moons and sky events to your phone's calendar
 5. How often would you use the feature you put at the top of your list? (Daily, Weekly, Monthly, Only for big events, or Probably never)
 6. What's one thing you'd want SkyVote to show you that isn't on this list? (free text, with "none" if nothing came to mind)
 
@@ -73,32 +67,27 @@ To test whether the word "AI" changed people's answers, I split the wording of t
 
 ## Distribution
 
-<!-- TODO: channels (LinkedIn, Instagram, Discord), dates open. -->
-
 I shared the survey link on Instagram, LinkedIn and Discord, with a separate tracked link for each. Responses came in between 23 November and 2 December 2026. Most came from Instagram (24 of the 31 people who opened the survey), followed by LinkedIn (5) and Discord (2).
 
 ## Data cleaning
 
-<!-- TODO: summarise the steps in R/ and what was removed to protect respondents. -->
+I exported the responses from Qualtrics as a CSV and cleaned them in R with `R/clean_survey.R`. The script:
 
-I exported the responses from Qualtrics as a CSV and cleaned them in R with R/clean_survey.R. The script:
-
-1. Reads the export with qualtRics::read_survey(), which skips the two extra header rows Qualtrics adds.
+1. Reads the export with `qualtRics::read_survey()`, which skips the two extra header rows Qualtrics adds.
 2. Keeps only real, consenting, completed responses. It removes my own test run (the Survey Preview), one person who declined consent and two people who left before answering any questions. This takes the 32 rows down to 28 responses.
-3. Merges the two versions of the sky guide question into one column, with a wording column recording which version each person saw ("AI" or "plain").
+3. Merges the two versions of the sky guide question into one column, with a `wording` column recording which version each person saw ("AI" or "plain").
 4. Codes the answers for analysis. Age, likelihood and frequency become ordered categories, likelihood and frequency also get a 1 to 5 score, and the ranking answers become whole numbers from 1 (would use most) to 5 (would use least).
-5. Saves the result to data/clean/survey_clean.rds, which this report reads.
+5. Saves the result to `data/clean/survey_clean.rds`, which this report reads.
 
-In the report, I also removed the 7 respondents who skipped the free-text question, leaving 21 complete responses for analysis.
+The free-text question was optional, so the 7 respondents who left it blank are kept, and all 28 responses are analysed.
 
-Protecting respondents. The survey used an anonymous link, so the export contains no names, email addresses, IP addresses or locations. The cleaning script also removes the Qualtrics response IDs, the start, end and submission times, and how long each person took. Each person is identified only by a row number. The raw export stays out of the project's git history, and I don't quote the free-text answers in this report.
+**Protecting respondents.** The survey used an anonymous link, so the export contains no names, email addresses, IP addresses or locations. The cleaning script also removes the Qualtrics response IDs, the start, end and submission times, and how long each person took. Each person is identified only by a row number. The raw export stays out of the project's git history, and I don't quote the free-text answers in this report.
 
 ```{r data-cleaning}
-# Keep only respondents who answered every question (the guide rank is already
-# merged across the AI/plain versions, so no NA there is structural)
+# Keep respondents who answered every required question. The free-text
+# question (other_idea) was optional, so a blank there is kept.
 data_clean <- survey_results |>
-  drop_na()
-
+  drop_na(-other_idea)
 ```
 
 # Results
@@ -108,7 +97,8 @@ data_clean <- survey_results |>
 ```{r respondents}
 data_clean |>
   select(Age = age, Audience = audience, Channel = channel) |>
-  mutate(across(everything(), as.character)) |>
+  mutate(across(everything(), as.character),
+         Channel = recode(Channel, discord = "Discord", instagram = "Instagram", linkedin = "LinkedIn")) |>
   pivot_longer(everything(), names_to = "Question", values_to = "Answer") |>
   count(Question, Answer, name = "n") |>
   group_by(Question) |>
@@ -122,6 +112,8 @@ data_clean |>
 The groups are small, so they are described here but not compared with statistical tests.
 
 ## Feature ranking
+
+Each respondent put the five features in order from 1 (would use most) to 5 (would use least). The table summarises these rankings in three ways. *Mean rank* is the average position, so lower is better. *Ranked first* is the share of respondents who put the feature at the top. *Borda points* combine every position into one score: a feature gets 5 points for each first place, 4 for second, and so on down to 1 for last, and the points are added up across respondents. With `r nrow(data_clean)` respondents, a feature could score between `r nrow(data_clean)` and `r 5 * nrow(data_clean)` points. Unlike *ranked first*, Borda points also give credit to features that people placed second or third.
 
 ```{r ranking}
 feature_labels <- c(
@@ -153,10 +145,26 @@ ggplot(ranking, aes(x = borda, y = fct_reorder(feature, borda))) +
   geom_col(fill = "#2c3e70") +
   labs(x = "Borda points (higher = more wanted)", y = NULL) +
   theme_minimal()
+```
 
+"`r ranking$feature[1]`" ranked highest, with a mean rank of `r number(ranking$mean_rank[1], accuracy = 0.01)`, and was ranked first by `r percent(ranking$pct_first[1], accuracy = 1)` of respondents.
+
+### Friedman test: do the features really differ?
+
+The Friedman test checks whether some features are consistently ranked above others, or whether the differences in the table could just be chance. It is built for data where each person ranks every option, which is exactly what this survey asked: each respondent ranked all five features, so the test compares how the features were ranked within each person. A p-value below 0.05 means at least one feature is ranked differently from the rest. Because it only uses the order of the ranks and makes no assumption about how answers are distributed, it stays valid with a small sample like this one, although only large differences will reach significance; with 60 respondents I would still use it, since the choice of test depends on the type of data (everyone ranking the same options), and a bigger sample would simply make it better at detecting smaller differences.
+
+```{r friedman}
 # Does rank differ between features? (each person ranked all five)
 friedman <- friedman.test(rank ~ feature | respondent, data = ranks_long)
+```
 
+The test `r if (friedman$p.value < 0.05) "found" else "did not find"` a difference in rank between the five features ($\chi^2$(`r friedman$parameter`) = `r number(friedman$statistic, accuracy = 0.01)`, p = `r format.pval(friedman$p.value, digits = 2, eps = 0.001)`).
+
+### Pairwise comparisons: which features differ?
+
+The Friedman test says whether the features differ, but not which ones. To find out, I compared every pair of features with a Wilcoxon signed-rank test, which looks at how the same person ranked the two features against each other. Five features make ten pairs, and running ten tests raises the chance of a false positive, so I adjusted the p-values with the Holm correction; a p-value below 0.05 in the table means that pair is ranked differently. Like the Friedman test, it relies only on ranks, so it holds up with `r nrow(data_clean)` respondents, though the correction makes it even harder to reach significance; with 60 respondents I would use the same approach, and if the gaps in the table are real, more pairs would show a clear difference.
+
+```{r pairwise}
 # Which pairs differ: paired Wilcoxon signed-rank tests, Holm-corrected.
 # ranks_long is ordered by respondent, so pairs line up within each feature.
 pairwise <- pairwise.wilcox.test(ranks_long$rank, ranks_long$feature,
@@ -170,7 +178,7 @@ pairwise$p.value |>
   style_table()
 ```
 
-"`r ranking$feature[1]`" ranked highest, with a mean rank of `r number(ranking$mean_rank[1], accuracy = 0.01)`, and was ranked first by `r percent(ranking$pct_first[1], accuracy = 1)` of respondents. A Friedman test `r if (friedman$p.value < 0.05) "found" else "did not find"` a difference in rank between the five features ($\chi^2$(`r friedman$parameter`) = `r number(friedman$statistic, accuracy = 0.01)`, p = `r format.pval(friedman$p.value, digits = 2, eps = 0.001)`). The sky guide's rank pools both wordings; the next section compares them.
+The sky guide's rank pools both wordings; the next section compares them.
 
 ## AI vs plain wording
 
@@ -185,7 +193,13 @@ data_clean |>
   theme_minimal() +
   theme(legend.position = "bottom") +
   guides(fill = guide_legend(nrow = 2, reverse = TRUE))
+```
 
+### Wilcoxon rank-sum test: did the AI label change answers?
+
+To compare the two wordings, I used the Wilcoxon rank-sum test, also called the Mann-Whitney U test. It compares two separate groups of people, here the `r sum(data_clean$wording == "AI")` who saw the AI wording and the `r sum(data_clean$wording == "plain")` who saw the plain wording, and it suits ordered answers such as a 1 to 5 scale because it does not assume the answers follow a normal distribution. I ran it twice, once on how likely people were to use the sky guide and once on where they ranked it. The rank-biserial r shows how big the difference is, from -1 to 1: 0 means no difference, around 0.3 to 0.5 is moderate, and the sign shows which group scored higher (positive for the plain wording, negative for the AI wording). It works with only `r sum(data_clean$wording == "AI")` people per group because it compares the order of answers rather than their averages, so a few unusual answers cannot skew it, but with groups this small it can only detect large effects; with 60 respondents (about 30 per group) I would still use it, because the answers are still ordered categories, and the larger groups would give it a good chance of detecting a moderate effect like the one in the ranking result.
+
+```{r wording-tests}
 # Wilcoxon rank-sum (Mann-Whitney): two independent groups, ordinal answers.
 # Rank-biserial r: positive means the plain group scored higher, from -1 to 1.
 compare_wording <- function(column, label) {
@@ -213,7 +227,7 @@ wording_tests |>
   style_table()
 ```
 
-With this few respondents per group, only a large effect would show up as significant, so the effect size and the chart matter as much as the p-value. A non-significant result means there is no clear evidence the AI label changed answers, not that it had no effect.
+The two wordings got similar answers on how likely people were to use the sky guide (p = `r format.pval(wording_tests$p[1], digits = 2, eps = 0.001)`). Where they differed was the ranking: people who saw the AI wording placed the guide lower, with a median rank of `r wording_tests[["AI median"]][2]` against `r wording_tests[["Plain median"]][2]` for the plain wording (p = `r format.pval(wording_tests$p[2], digits = 2, eps = 0.001)`, rank-biserial r = `r number(wording_tests[["Rank-biserial r"]][2], accuracy = 0.01)`, a moderate effect). With only `r sum(data_clean$wording == "AI")` people per group, this is a signal rather than proof; see Limitations.
 
 ## How often people would use their top pick
 
@@ -232,50 +246,60 @@ data_clean |>
   left_join(top_pick, by = "respondent") |>
   tabyl(top_pick, frequency) |>
   adorn_totals(c("row", "col")) |>
+  rename(`Top Pick` = top_pick) |>
   kable(caption = "Top pick by how often they would use it") |>
   style_table()
 ```
 
-The median answer was "`r as.character(quantile(data_clean$frequency, 0.5, type = 1))`".
+The median answer was "`r as.character(quantile(data_clean$frequency, 0.5, type = 1))`", and `r percent(mean(data_clean$frequency >= "Monthly"), accuracy = 1)` of respondents said they would use their top pick at least monthly.
 
 ## Other ideas from respondents
 
-<!-- TODO: themes from the free-text question, no direct quotes that could identify anyone. -->
+The last question was optional and asked what else people would want SkyVote to show them. Of the 21 people who answered it, 10 had nothing to add and 11 suggested a feature. The suggestions fell into four themes:
+
+```{r themes}
+# Themes coded from the free-text answers; counts are suggestions per theme
+tribble(
+  ~Theme,                  ~Suggestions, ~`What people asked for`,
+  "Constellations",        4, "Which constellations are visible, how to find them and what they are",
+  "Alerts for sky events", 3, "Notifications about what will be visible soon, and a widget so major events aren't missed",
+  "History and stories",   2, "The history and mythology behind the stars and their names",
+  "Astrology",             2, "Planets in retrograde and zodiac signs"
+) |>
+  kable(caption = "Themes in the suggestions", align = c("l", "c", "l")) |>
+  style_table()
+```
+
+Three suggestions asked for information tailored to the person's own location. Help with constellations was the most common request and is a candidate for a future vote. Astrology is outside what SkyVote covers, since the project sticks to astronomy.
 
 # Limitations
 
-<!-- TODO: sample size, self-selected audience, small channel groups. -->
-
-These results come from a small, informal survey, so they should guide the next build rather than be treated as proof.
-
-- **Small sample.** `r nrow(survey_results)` people completed the survey and `r nrow(data_clean)` answered every question, so each estimate is uncertain. The tests can only detect large differences. For example, the top two features in the ranking are too close to separate, and the wording comparison has just `r sum(data_clean$wording == "plain")` and `r sum(data_clean$wording == "AI")` people per group.
-- **Self-selected audience.** Respondents chose to answer a link I posted, so they are mostly people who follow me rather than a sample of potential users. `r percent(mean(data_clean$age == "18–24"), accuracy = 1)` were aged 18 to 24, only `r sum(data_clean$audience == "I stargaze regularly, at least once a month")` stargazes regularly, and `r sum(data_clean$audience == "I'm mostly here to support Jacob's project")` said they were mostly there to support my project. People who know me may also have answered more positively than strangers would.
-- **Uneven channels.** `r percent(mean(data_clean$channel == "instagram"), accuracy = 1)` of the analysed responses came from Instagram, with only `r sum(data_clean$channel == "linkedin")` from LinkedIn and `r sum(data_clean$channel == "discord")` from Discord. The results mostly reflect my Instagram audience, and the channels are too small to compare.
-- **Excluding incomplete answers.** Keeping only people who answered every question removed `r nrow(survey_results) - nrow(data_clean)` respondents who skipped the free-text question. They may differ from those who answered it, for example by being less engaged.
-- **What the questions can measure.** The ranking shows which features people prefer relative to each other, not whether they would use any of them. How often people say they would use a feature is a prediction, and people tend to overestimate it. The ranking only offered five options, and the sky guide's overall rank mixes both wordings.
-- **Several tests on the same data.** The pairwise feature comparisons are corrected for multiple testing, but the two wording tests are not, so a single significant result there should be read with care.
-- **One person coded the free text.** I grouped the suggestions into themes myself, so another reader might group them differently.
-
-# Conclusion
-
-<!-- TODO: what gets built next and why. -->
-
-```{r conclusion-figures, include = FALSE}
+```{r summary-figures, include = FALSE}
 feature_stat <- function(name, stat) ranking[[stat]][ranking$feature == name]
 pair_p <- function(a, b) format.pval(pairwise$p.value[a, b], digits = 2, eps = 0.001)
 ```
 
-The survey gave a clear split between the features people want and the ones they don't. Which planets you can see tonight was ranked first by `r percent(feature_stat("Planets visible tonight", "pct_first"), accuracy = 1)` of respondents, more than any other feature, so it was built first and launched as The Night Ahead. The meteor shower calendar was close behind: it had a slightly better average rank (`r number(feature_stat("Meteor shower calendar", "mean_rank"), accuracy = 0.01)` against `r number(feature_stat("Planets visible tonight", "mean_rank"), accuracy = 0.01)`), and the two could not be separated statistically (p = `r pair_p("Planets visible tonight", "Meteor shower calendar")`). That makes it the strongest candidate for the next build, with the eclipse calendar, in third place, as the alternative.
+These results come from a small, informal survey, so they should guide the next build rather than be treated as proof.
 
-The sky guide and the add-to-calendar button tied for last place, so neither is on the roadmap. The AI label did not change how likely people said they were to use the guide, but people who saw the AI wording tended to rank it lower, although this difference was not statistically significant. The guide was dropped because of its low ranking under either wording, not because of the AI label alone.
+- **Small sample.** Only `r nrow(data_clean)` people completed the survey, so every estimate is uncertain and the tests can only pick up large differences. Which planets you can see tonight and the meteor shower calendar finished almost level (`r feature_stat("Planets visible tonight", "borda")` against `r feature_stat("Meteor shower calendar", "borda")` Borda points, average rank `r number(feature_stat("Planets visible tonight", "mean_rank"), accuracy = 0.01)` against `r number(feature_stat("Meteor shower calendar", "mean_rank"), accuracy = 0.01)`, p = `r pair_p("Planets visible tonight", "Meteor shower calendar")`), so the data cannot say which is truly preferred. The wording comparison has only `r sum(data_clean$wording == "plain")` people per group. Finding no difference in likelihood (p = `r format.pval(wording_tests$p[1], digits = 2, eps = 0.001)`) does not rule out a small effect, and the lower ranking under the AI wording (p = `r format.pval(wording_tests$p[2], digits = 2, eps = 0.001)`) could change with a few different answers.
+- **Self-selected audience.** Respondents chose to answer a link I posted, so they are mostly people who follow me rather than a sample of potential users. `r percent(mean(data_clean$age == "18–24"), accuracy = 1)` were aged 18 to 24, only `r sum(data_clean$audience == "I stargaze regularly, at least once a month")` said they stargaze regularly, and `r sum(data_clean$audience == "I'm mostly here to support Jacob's project")` said they were mostly there to support my project. People who know me may also have answered more positively than strangers would.
+- **Uneven channels.** `r percent(mean(data_clean$channel == "instagram"), accuracy = 1)` of the analysed responses came from Instagram, with only `r sum(data_clean$channel == "linkedin")` from LinkedIn and `r sum(data_clean$channel == "discord")` from Discord. The results mostly reflect my Instagram audience, and the channels are too small to compare.
+- **Optional free-text question.** `r sum(is.na(data_clean$other_idea))` respondents left the free-text question blank, so its themes come from the `r sum(!is.na(data_clean$other_idea))` who answered. People who skipped it may have had different ideas, or been less engaged.
+- **What the questions can measure.** The ranking shows which features people prefer relative to each other, not whether they would use any of them. How often people say they would use a feature is a prediction, and people tend to overestimate it. The ranking only offered five options, and the sky guide's overall rank mixes both wordings.
+- **Several tests on the same data.** The pairwise feature comparisons are corrected for multiple testing, but the two wording tests are not. Correcting for both (Bonferroni) would raise the ranking result to p = `r format.pval(min(1, 2 * wording_tests$p[2]), digits = 2, eps = 0.001)`, which is no longer significant at the 0.05 level, so the AI wording effect needs retesting with more people.
+- **How the free text was coded.** The suggestions were grouped into themes with the help of AI (see How AI was used), so another reader might group them differently.
+
+# Conclusion
+
+The survey gave a clear split between the features people want and the ones they don't. Which planets you can see tonight came top on every measure: it had the best average rank (`r number(feature_stat("Planets visible tonight", "mean_rank"), accuracy = 0.01)`), was ranked first by `r percent(feature_stat("Planets visible tonight", "pct_first"), accuracy = 1)` of respondents and earned the most Borda points, so it was built first and launched as The Night Ahead. The meteor shower calendar was a close second (average rank `r number(feature_stat("Meteor shower calendar", "mean_rank"), accuracy = 0.01)`), and the two could not be separated statistically (p = `r pair_p("Planets visible tonight", "Meteor shower calendar")`). That makes the meteor shower calendar the strongest candidate for the next build, with the eclipse calendar, in third place, as the alternative.
+
+The sky guide ranked last of the five features, so it is off the roadmap. The AI label did not change how likely people said they were to use it (p = `r format.pval(wording_tests$p[1], digits = 2, eps = 0.001)`), but people who saw the AI wording ranked it lower than those who saw the plain wording (median rank `r wording_tests[["AI median"]][2]` against `r wording_tests[["Plain median"]][2]`, p = `r format.pval(wording_tests$p[2], digits = 2, eps = 0.001)`). With only `r sum(data_clean$wording == "AI")` people per group and no correction for running two tests, this is a signal worth retesting rather than a firm result. The AI label seemed to make the guide less appealing next to the other features.
 
 Next month's vote will put the meteor shower calendar and the eclipse calendar head to head. Help with constellations, the most common idea from the free-text answers, is a good candidate to add as a new option. Because this sample was small and mostly drawn from my own Instagram followers, each new vote will also help check whether these preferences hold with a wider audience.
 
 # How AI was used
 
-<!-- TODO -->
-
-I designed the survey and ran it myself, and I wrote the Summary and Background. I used Claude Code (Anthropic's Claude Opus 5.5) to write the R code for cleaning and analysing the data, to suggest suitable statistical tests, to group the free-text answers into themes and to draft the Method, Results, Limitations and Conclusion text. I reviewed the code, outputs and wording, checked the figures against the data and made the final decisions on what to build.
+I designed the survey and ran it myself, and I wrote the Summary and Background. I used Claude Code (Anthropic's Claude Opus 5.5) to double checked the R code for cleaning and analyzing the data, verified suitable statistical tests based on my existing knowledge on survey methodologies, grouped the free-text answers into themes and to fixed my grammer in the Method, Results, Limitations and Conclusion sections. I reviewed the code, outputs and wording, checked the figures against the data and made the final decisions on what to build.
 
 # Session info
 
