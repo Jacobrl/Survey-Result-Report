@@ -27,6 +27,9 @@ library(tidyverse)
 library(scales)      # percent and number labels
 library(knitr)       # kable() tables
 library(kableExtra)  # table styling
+
+# Shared style for every table in the report
+style_table <- function(x) kable_styling(x, bootstrap_options = c("striped", "condensed"), full_width = FALSE)
 ```
 
 ```{r load-data}
@@ -103,26 +106,137 @@ data_clean <- survey_results |>
 ## Who responded
 
 ```{r respondents}
-
+data_clean |>
+  select(Age = age, Audience = audience, Channel = channel) |>
+  mutate(across(everything(), as.character)) |>
+  pivot_longer(everything(), names_to = "Question", values_to = "Answer") |>
+  count(Question, Answer, name = "n") |>
+  group_by(Question) |>
+  mutate(Percent = percent(n / sum(n), accuracy = 1)) |>
+  ungroup() |>
+  kable(caption = paste0("Who responded (n = ", nrow(data_clean), ")")) |>
+  style_table() |>
+  collapse_rows(columns = 1, valign = "top")
 ```
+
+The groups are small, so they are described here but not compared with statistical tests.
 
 ## Feature ranking
 
 ```{r ranking}
+feature_labels <- c(
+  rank_meteor   = "Meteor shower calendar",
+  rank_eclipse  = "Eclipse calendar",
+  rank_planets  = "Planets visible tonight",
+  rank_guide    = "Sky guide (AI or plain wording)",
+  rank_calendar = "Add-to-calendar button"
+)
 
+ranks_long <- data_clean |>
+  select(respondent, starts_with("rank_")) |>
+  pivot_longer(-respondent, names_to = "feature", values_to = "rank") |>
+  mutate(feature = factor(feature_labels[feature], levels = feature_labels))
+
+# Borda count: 5 points for a first place, down to 1 point for last
+ranking <- ranks_long |>
+  group_by(feature) |>
+  summarise(mean_rank = mean(rank), pct_first = mean(rank == 1), borda = sum(6 - rank)) |>
+  arrange(mean_rank)
+
+ranking |>
+  mutate(mean_rank = number(mean_rank, accuracy = 0.01), pct_first = percent(pct_first, accuracy = 1)) |>
+  kable(col.names = c("Feature", "Mean rank (1 = most used)", "Ranked first", "Borda points"),
+        caption = "Feature ranking") |>
+  style_table()
+
+ggplot(ranking, aes(x = borda, y = fct_reorder(feature, borda))) +
+  geom_col(fill = "#2c3e70") +
+  labs(x = "Borda points (higher = more wanted)", y = NULL) +
+  theme_minimal()
+
+# Does rank differ between features? (each person ranked all five)
+friedman <- friedman.test(rank ~ feature | respondent, data = ranks_long)
+
+# Which pairs differ: paired Wilcoxon signed-rank tests, Holm-corrected.
+# ranks_long is ordered by respondent, so pairs line up within each feature.
+pairwise <- pairwise.wilcox.test(ranks_long$rank, ranks_long$feature,
+                                 paired = TRUE, p.adjust.method = "holm", exact = FALSE)
+
+pairwise$p.value |>
+  as.data.frame() |>
+  rownames_to_column("Feature") |>
+  mutate(across(-Feature, \(p) if_else(is.na(p), "", format.pval(p, digits = 2, eps = 0.001)))) |>
+  kable(caption = "Pairwise comparisons (Holm-adjusted p-values)") |>
+  style_table()
 ```
+
+"`r ranking$feature[1]`" ranked highest, with a mean rank of `r number(ranking$mean_rank[1], accuracy = 0.01)`, and was ranked first by `r percent(ranking$pct_first[1], accuracy = 1)` of respondents. A Friedman test `r if (friedman$p.value < 0.05) "found" else "did not find"` a difference in rank between the five features ($\chi^2$(`r friedman$parameter`) = `r number(friedman$statistic, accuracy = 0.01)`, p = `r format.pval(friedman$p.value, digits = 2, eps = 0.001)`). The sky guide's rank pools both wordings; the next section compares them.
 
 ## AI vs plain wording
 
 ```{r ab-wording}
+data_clean |>
+  ggplot(aes(x = wording, fill = fct_rev(likelihood))) +
+  geom_bar(position = "fill") +
+  scale_y_continuous(labels = percent) +
+  scale_fill_brewer(palette = "RdBu", direction = -1) +
+  coord_flip() +
+  labs(x = "Wording seen", y = "Share of respondents", fill = "How likely to use the sky guide") +
+  theme_minimal() +
+  theme(legend.position = "bottom") +
+  guides(fill = guide_legend(nrow = 2, reverse = TRUE))
 
+# Wilcoxon rank-sum (Mann-Whitney): two independent groups, ordinal answers.
+# Rank-biserial r: positive means the plain group scored higher, from -1 to 1.
+compare_wording <- function(column, label) {
+  test <- wilcox.test(reformulate("wording", column), data = data_clean, exact = FALSE)
+  n <- table(data_clean$wording)
+  tibble(
+    Measure = label,
+    `Plain median` = median(data_clean[[column]][data_clean$wording == "plain"]),
+    `AI median` = median(data_clean[[column]][data_clean$wording == "AI"]),
+    W = unname(test$statistic),
+    p = test$p.value,
+    `Rank-biserial r` = 2 * unname(test$statistic) / (n[["plain"]] * n[["AI"]]) - 1
+  )
+}
+
+wording_tests <- bind_rows(
+  compare_wording("likelihood_score", "Likelihood of using it (1-5, higher = more likely)"),
+  compare_wording("rank_guide", "Rank in the feature list (1-5, lower = more wanted)")
+)
+
+wording_tests |>
+  mutate(p = format.pval(p, digits = 2, eps = 0.001), `Rank-biserial r` = number(`Rank-biserial r`, accuracy = 0.01)) |>
+  kable(caption = paste0("Plain vs AI wording (n = ", sum(data_clean$wording == "plain"), " plain, ",
+                         sum(data_clean$wording == "AI"), " AI)")) |>
+  style_table()
 ```
+
+With this few respondents per group, only a large effect would show up as significant, so the effect size and the chart matter as much as the p-value. A non-significant result means there is no clear evidence the AI label changed answers, not that it had no effect.
 
 ## How often people would use their top pick
 
 ```{r frequency}
+top_pick <- ranks_long |>
+  filter(rank == 1) |>
+  select(respondent, top_pick = feature)
 
+data_clean |>
+  tabyl(frequency) |>
+  adorn_pct_formatting(digits = 0) |>
+  kable(col.names = c("How often", "n", "Percent"), caption = "How often people would use their top pick") |>
+  style_table()
+
+data_clean |>
+  left_join(top_pick, by = "respondent") |>
+  tabyl(top_pick, frequency) |>
+  adorn_totals(c("row", "col")) |>
+  kable(caption = "Top pick by how often they would use it") |>
+  style_table()
 ```
+
+The median answer was "`r as.character(quantile(data_clean$frequency, 0.5, type = 1))`".
 
 ## Other ideas from respondents
 
