@@ -31,16 +31,20 @@ library(kableExtra)  # table styling
 
 ```{r load-data}
 # Built by R/clean_survey.R; the raw export is never read here.
-data_clean <- readRDS(here("data/clean/survey_clean.rds"))
+survey_results <- readRDS(here("data/clean/survey_clean.rds"))
 ```
 
 # Summary
 
 <!-- TODO: the answer in 3-4 sentences: the winning feature, how many people responded, one key finding. -->
 
+The winning feature was "Which planets you can see tonight," which is now live at jacobrl.github.io/TheNightAhead. 31 people responded across LinkedIn and Instagram. One key finding: most respondents said no to an AI chatbot, so I removed the AI sky guide from the roadmap and kept the focus on the sky itself. The next candidates for a vote are meteor showers and eclipses.
+
 # Background
 
 <!-- TODO: what SkyVote and The Night Ahead are, and why this survey was run. -->
+
+SkyVote is a passion project I'm building in public to learn what it takes to own a product end to end, from idea to launch. It started on November 13, 2026 as a community-built astronomy calendar, beginning with full Moons. The community shapes what gets built: each month I post the same poll on LinkedIn and Instagram, add up the votes, and the top feature gets built next. The project has two goals: to show I can build and improve a product based on user feedback, and to show survey-driven product decisions backed by data. The first vote winner, "Which planets you can see tonight," launched on December 16, 2026 as The Night Ahead, after design reviews with two peers. The site is free and static, has no accounts, sets no cookies, and collects no data.
 
 # Method
 
@@ -48,26 +52,49 @@ data_clean <- readRDS(here("data/clean/survey_clean.rds"))
 
 <!-- TODO: built in Qualtrics; the questions; the AI vs plain "sky guide" wording split. -->
 
+Survey design. I built the survey in Qualtrics and shared the link on LinkedIn, Instagram and Discord. After a consent question, it asked 6 questions:
+
+1. How old are you?
+2. Which of these best describes you? (for example, "I stargaze regularly, at least once a month", "I look at the night sky a few times a year", "I notice the Moon, but rarely look up on purpose" or "I'm mostly here to support Jacob's project")
+3. How likely would you be to use a sky guide that answers your questions about the sky? (5-point scale from "Extremely unlikely" to "Extremely likely")
+4. Drag these into order, from the one you'd use most to the one you'd use least:
+- A meteor shower calendar with the best nights to watch
+- An eclipse calendar
+- Which planets you can see tonight
+- A sky guide that answers your questions about the sky
+- A button that adds full moons and sky events to your phone's calendar
+5. How often would you use the feature you put at the top of your list? (Daily, Weekly, Monthly, Only for big events, or Probably never)
+6. What's one thing you'd want SkyVote to show you that isn't on this list? (free text, with "none" if nothing came to mind)
+
+To test whether the word "AI" changed people's answers, I split the wording of the sky guide. Half of the respondents saw it as an "AI sky guide" and the other half saw a plain "sky guide", both in question 3 and in the ranking list in question 4. Everything else in the survey was the same. Of the 28 people who completed the survey, 14 saw each version. Comparing the two groups shows whether people reject the idea itself or just the AI label.
+
 ## Distribution
 
 <!-- TODO: channels (LinkedIn, Instagram, Discord), dates open. -->
+
+I shared the survey link on Instagram, LinkedIn and Discord, with a separate tracked link for each. Responses came in between 23 November and 2 December 2026. Most came from Instagram (24 of the 31 people who opened the survey), followed by LinkedIn (5) and Discord (2).
 
 ## Data cleaning
 
 <!-- TODO: summarise the steps in R/ and what was removed to protect respondents. -->
 
+I exported the responses from Qualtrics as a CSV and cleaned them in R with R/clean_survey.R. The script:
+
+1. Reads the export with qualtRics::read_survey(), which skips the two extra header rows Qualtrics adds.
+2. Keeps only real, consenting, completed responses. It removes my own test run (the Survey Preview), one person who declined consent and two people who left before answering any questions. This takes the 32 rows down to 28 responses.
+3. Merges the two versions of the sky guide question into one column, with a wording column recording which version each person saw ("AI" or "plain").
+4. Codes the answers for analysis. Age, likelihood and frequency become ordered categories, likelihood and frequency also get a 1 to 5 score, and the ranking answers become whole numbers from 1 (would use most) to 5 (would use least).
+5. Saves the result to data/clean/survey_clean.rds, which this report reads.
+
+In the report, I also removed the 7 respondents who skipped the free-text question, leaving 21 complete responses for analysis.
+
+Protecting respondents. The survey used an anonymous link, so the export contains no names, email addresses, IP addresses or locations. The cleaning script also removes the Qualtrics response IDs, the start, end and submission times, and how long each person took. Each person is identified only by a row number. The raw export stays out of the project's git history, and I don't quote the free-text answers in this report.
+
 ```{r data-cleaning}
 # Keep only respondents who answered every question (the guide rank is already
 # merged across the AI/plain versions, so no NA there is structural)
-data_clean <- data_clean |>
+data_clean <- survey_results |>
   drop_na()
-
-data_clean |>
-  select(-other_idea) |>
-  slice_head(n = 10) |>
-  kable(caption = "First 10 rows of the cleaned survey data") |>
-  kable_styling(bootstrap_options = c("striped", "hover", "condensed"), full_width = FALSE) |>
-  scroll_box(width = "100%")
 
 ```
 
