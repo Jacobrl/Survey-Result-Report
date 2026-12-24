@@ -246,9 +246,30 @@ The median answer was "`r as.character(quantile(data_clean$frequency, 0.5, type 
 
 <!-- TODO: sample size, self-selected audience, small channel groups. -->
 
+These results come from a small, informal survey, so they should guide the next build rather than be treated as proof.
+
+- **Small sample.** `r nrow(survey_results)` people completed the survey and `r nrow(data_clean)` answered every question, so each estimate is uncertain. The tests can only detect large differences. For example, the top two features in the ranking are too close to separate, and the wording comparison has just `r sum(data_clean$wording == "plain")` and `r sum(data_clean$wording == "AI")` people per group.
+- **Self-selected audience.** Respondents chose to answer a link I posted, so they are mostly people who follow me rather than a sample of potential users. `r percent(mean(data_clean$age == "18–24"), accuracy = 1)` were aged 18 to 24, only `r sum(data_clean$audience == "I stargaze regularly, at least once a month")` stargazes regularly, and `r sum(data_clean$audience == "I'm mostly here to support Jacob's project")` said they were mostly there to support my project. People who know me may also have answered more positively than strangers would.
+- **Uneven channels.** `r percent(mean(data_clean$channel == "instagram"), accuracy = 1)` of the analysed responses came from Instagram, with only `r sum(data_clean$channel == "linkedin")` from LinkedIn and `r sum(data_clean$channel == "discord")` from Discord. The results mostly reflect my Instagram audience, and the channels are too small to compare.
+- **Excluding incomplete answers.** Keeping only people who answered every question removed `r nrow(survey_results) - nrow(data_clean)` respondents who skipped the free-text question. They may differ from those who answered it, for example by being less engaged.
+- **What the questions can measure.** The ranking shows which features people prefer relative to each other, not whether they would use any of them. How often people say they would use a feature is a prediction, and people tend to overestimate it. The ranking only offered five options, and the sky guide's overall rank mixes both wordings.
+- **Several tests on the same data.** The pairwise feature comparisons are corrected for multiple testing, but the two wording tests are not, so a single significant result there should be read with care.
+- **One person coded the free text.** I grouped the suggestions into themes myself, so another reader might group them differently.
+
 # Conclusion
 
 <!-- TODO: what gets built next and why. -->
+
+```{r conclusion-figures, include = FALSE}
+feature_stat <- function(name, stat) ranking[[stat]][ranking$feature == name]
+pair_p <- function(a, b) format.pval(pairwise$p.value[a, b], digits = 2, eps = 0.001)
+```
+
+The survey gave a clear split between the features people want and the ones they don't. Which planets you can see tonight was ranked first by `r percent(feature_stat("Planets visible tonight", "pct_first"), accuracy = 1)` of respondents, more than any other feature, so it was built first and launched as The Night Ahead. The meteor shower calendar was close behind: it had a slightly better average rank (`r number(feature_stat("Meteor shower calendar", "mean_rank"), accuracy = 0.01)` against `r number(feature_stat("Planets visible tonight", "mean_rank"), accuracy = 0.01)`), and the two could not be separated statistically (p = `r pair_p("Planets visible tonight", "Meteor shower calendar")`). That makes it the strongest candidate for the next build, with the eclipse calendar, in third place, as the alternative.
+
+The sky guide and the add-to-calendar button tied for last place, so neither is on the roadmap. The AI label did not change how likely people said they were to use the guide, but people who saw the AI wording tended to rank it lower, although this difference was not statistically significant. The guide was dropped because of its low ranking under either wording, not because of the AI label alone.
+
+Next month's vote will put the meteor shower calendar and the eclipse calendar head to head. Help with constellations, the most common idea from the free-text answers, is a good candidate to add as a new option. Because this sample was small and mostly drawn from my own Instagram followers, each new vote will also help check whether these preferences hold with a wider audience.
 
 # How AI was used
 
