@@ -9,11 +9,31 @@ output:
     toc_float: true
     number_sections: true
     code_folding: hide
-knit: (function(input, ...) rmarkdown::render(input, output_dir = "output"))
+  pdf_document:
+    toc: true
+    number_sections: true
+    latex_engine: xelatex
+    fig_width: 6.5
+    fig_height: 4
+    # LaTeX packages the tables need (kableExtra's own list includes xltabular, which is not installed)
+    extra_dependencies:
+      xcolor: ["table"]
+      booktabs: null
+      longtable: null
+      array: null
+      multirow: null
+      float: null
+      colortbl: null
+      makecell: null
+      threeparttable: null
+geometry: margin=2.2cm
+# Knit builds both the HTML and the PDF into output/
+knit: (function(input, ...) rmarkdown::render(input, output_format = "all", output_dir = "output"))
 ---
 
 ```{r setup, include = FALSE}
-knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+# Code shows (folded) in the HTML version only; the PDF is for reading
+knitr::opts_chunk$set(echo = knitr::is_html_output(), message = FALSE, warning = FALSE)
 
 # Data import and cleaning
 library(qualtRics)   # read_survey() skips the Qualtrics metadata rows
@@ -26,10 +46,28 @@ library(tidyverse)
 # Reporting
 library(scales)      # percent and number labels
 library(knitr)       # kable() tables
+options(kableExtra.latex.load_packages = FALSE)  # PDF packages are listed in the YAML header
 library(kableExtra)  # table styling
 
 # Shared style for every table in the report
-style_table <- function(x) kable_styling(x, bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+style_table <- function(x) {
+  if (knitr::is_latex_output()) {
+    kable_styling(x, latex_options = c("striped", "hold_position", "scale_down"))
+  } else {
+    kable_styling(x, bootstrap_options = c("striped", "condensed"), full_width = FALSE)
+  }
+}
+```
+
+```{css print-layout, echo = FALSE}
+/* When printing or saving as PDF: hide the floating contents and code buttons, use the full page width */
+@media print {
+  #TOC, .code-folding-btn, #rmd-source-code, .btn-group { display: none !important; }
+  .col-md-9, .col-sm-8, .col-xs-12 { width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }
+  .toc-content { padding-left: 0 !important; }
+  a[href]:after { content: none !important; }
+  img, table, figure { page-break-inside: avoid; }
+}
 ```
 
 ```{r load-data}
@@ -239,7 +277,7 @@ top_pick <- ranks_long |>
 data_clean |>
   tabyl(frequency) |>
   adorn_pct_formatting(digits = 0) |>
-  kable(col.names = c("How often", "n", "Percent"), caption = "How often people would use their top pick") |>
+  kable(col.names = c("How often", "n", "Percent"), caption = "How often people would use their top pick", label = "frequency-share") |>
   style_table()
 
 data_clean |>
@@ -247,7 +285,7 @@ data_clean |>
   tabyl(top_pick, frequency) |>
   adorn_totals(c("row", "col")) |>
   rename(`Top Pick` = top_pick) |>
-  kable(caption = "Top pick by how often they would use it") |>
+  kable(caption = "Top pick by how often they would use it", label = "frequency-top-pick") |>
   style_table()
 ```
 
@@ -267,7 +305,8 @@ tribble(
   "Astrology",             2, "Planets in retrograde and zodiac signs"
 ) |>
   kable(caption = "Themes in the suggestions", align = c("l", "c", "l")) |>
-  style_table()
+  style_table() |>
+  column_spec(3, width = "8cm")
 ```
 
 Three suggestions asked for information tailored to the person's own location. Help with constellations was the most common request and is a candidate for a future vote. Astrology is outside what SkyVote covers, since the project sticks to astronomy.

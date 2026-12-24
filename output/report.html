@@ -1800,6 +1800,16 @@ next?</h3>
 </div>
 
 
+<style type="text/css">
+
+@media print {
+#TOC, .code-folding-btn, #rmd-source-code, .btn-group { display: none !important; }
+.col-md-9, .col-sm-8, .col-xs-12 { width: 100% !important; max-width: 100% !important; flex: 0 0 100% !important; }
+.toc-content { padding-left: 0 !important; }
+a[href]:after { content: none !important; }
+img, table, figure { page-break-inside: avoid; }
+}
+</style>
 <pre class="r"><code># Built by R/clean_survey.R; the raw export is never read here.
 survey_results &lt;- readRDS(here(&quot;data/clean/survey_clean.rds&quot;))</code></pre>
 <div id="summary" class="section level1" number="1">
@@ -2500,7 +2510,7 @@ would use their top pick</h2>
 data_clean |&gt;
   tabyl(frequency) |&gt;
   adorn_pct_formatting(digits = 0) |&gt;
-  kable(col.names = c(&quot;How often&quot;, &quot;n&quot;, &quot;Percent&quot;), caption = &quot;How often people would use their top pick&quot;) |&gt;
+  kable(col.names = c(&quot;How often&quot;, &quot;n&quot;, &quot;Percent&quot;), caption = &quot;How often people would use their top pick&quot;, label = &quot;frequency-share&quot;) |&gt;
   style_table()</code></pre>
 <table class="table table-striped table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
@@ -2582,7 +2592,7 @@ Daily
   tabyl(top_pick, frequency) |&gt;
   adorn_totals(c(&quot;row&quot;, &quot;col&quot;)) |&gt;
   rename(`Top Pick` = top_pick) |&gt;
-  kable(caption = &quot;Top pick by how often they would use it&quot;) |&gt;
+  kable(caption = &quot;Top pick by how often they would use it&quot;, label = &quot;frequency-top-pick&quot;) |&gt;
   style_table()</code></pre>
 <table class="table table-striped table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
@@ -2773,7 +2783,8 @@ tribble(
   &quot;Astrology&quot;,             2, &quot;Planets in retrograde and zodiac signs&quot;
 ) |&gt;
   kable(caption = &quot;Themes in the suggestions&quot;, align = c(&quot;l&quot;, &quot;c&quot;, &quot;l&quot;)) |&gt;
-  style_table()</code></pre>
+  style_table() |&gt;
+  column_spec(3, width = &quot;8cm&quot;)</code></pre>
 <table class="table table-striped table-condensed" style="width: auto !important; margin-left: auto; margin-right: auto;">
 <caption>
 Themes in the suggestions
@@ -2799,7 +2810,7 @@ Constellations
 <td style="text-align:center;">
 4
 </td>
-<td style="text-align:left;">
+<td style="text-align:left;width: 8cm; ">
 Which constellations are visible, how to find them and what they are
 </td>
 </tr>
@@ -2810,7 +2821,7 @@ Alerts for sky events
 <td style="text-align:center;">
 3
 </td>
-<td style="text-align:left;">
+<td style="text-align:left;width: 8cm; ">
 Notifications about what will be visible soon, and a widget so major
 events aren’t missed
 </td>
@@ -2822,7 +2833,7 @@ History and stories
 <td style="text-align:center;">
 2
 </td>
-<td style="text-align:left;">
+<td style="text-align:left;width: 8cm; ">
 The history and mythology behind the stars and their names
 </td>
 </tr>
@@ -2833,7 +2844,7 @@ Astrology
 <td style="text-align:center;">
 2
 </td>
-<td style="text-align:left;">
+<td style="text-align:left;width: 8cm; ">
 Planets in retrograde and zodiac signs
 </td>
 </tr>
